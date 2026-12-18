@@ -18,7 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
-        uses: actions/checkout@v3
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
@@ -37,8 +37,9 @@ jobs:
           echo "Current version: $CURRENT_VERSION"
           echo "current_version=$CURRENT_VERSION" >> $GITHUB_OUTPUT
 
-          # 使用 TOKEN 请求 API，避免速率限制
-          LATEST_RELEASE=$(curl -s -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/lollipopkit/flutter_server_box/releases/latest")
+          # 跟随 GitHub 在上游仓库改名或迁移后返回的重定向
+          LATEST_RELEASE=$(curl -sSL --retry 3 -H "Authorization: Bearer $GH_TOKEN" \
+            "https://api.github.com/repos/lollipopkit/ServerBox/releases/latest")
           
           # 检查 API 是否返回了错误信息（如速率限制）
           if echo "$LATEST_RELEASE" | jq -e '.message' >/dev/null; then
@@ -97,7 +98,7 @@ jobs:
 
           # 下载并计算校验和
           echo "Downloading AppImage to calculate checksum..."
-          curl -L -o appimage.AppImage "$APPIMAGE_URL"
+          curl -fsSL --retry 3 -o appimage.AppImage "$APPIMAGE_URL"
           SHA256SUM=$(sha256sum appimage.AppImage | awk '{print $1}')
           echo "SHA256: $SHA256SUM"
           rm -f appimage.AppImage
